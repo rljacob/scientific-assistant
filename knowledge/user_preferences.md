@@ -21,10 +21,16 @@ Document preferences, habits, and patterns observed through interactions.
 ### Current Projects
 - Southern Ocean configurations.
 - Regionally refined mesh (RRM) configurations.
+- **Tropical Pacific ocean-atmosphere fluxes** (stated 2026-11-27).
 
 ---
 
 ## E3SM Workflow Preferences
+
+### E3SM Source Checkout
+- **Path:** `/Users/jacob/E3SM`
+- **Branch:** `master` (tracks latest; @ 20150836d1, 2026-11-20, bp_maint3.2-4576 as of 2026-11-27)
+- Uses latest E3SM rather than a pinned release.
 
 ### Preferred Machines
 - Not yet specified
@@ -155,3 +161,12 @@ Do NOT add:
   (sparse validating buoys, turbulent-only coverage, shared LHF overestimate).
 - RRM-specific concerns are in scope: spin-up, initialization from coarse state,
   resolved mesoscale air-sea feedback vs. coarse reference products.
+
+---
+
+### [2026-11-27] Tropical Pacific Focus + E3SM Checkout
+
+- Interest extended to **ocean-atmosphere fluxes over the tropical Pacific**.
+- Works from the **latest E3SM master** at `/Users/jacob/E3SM`.
+- Continues to use WHOI-OAFlux as LH/SH reference — now with a documented tropical Pacific
+  Qnet overestimate caveat (see climate_concepts.md [2026-11-27]).

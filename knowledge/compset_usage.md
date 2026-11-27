@@ -130,3 +130,53 @@ Created compset selection guidelines based on E3SM documentation and development
 - Compset definitions: `cime_config/allactive/config_compsets.xml`
 - Query available: `cd cime/scripts && ./query_config --compsets all`
 - Machine constraints matter: Some machines may not support all compsets
+
+---
+
+## [2026-11-27] E3SM Ocean–Atmosphere Flux Options (driver / shr_flux_mod)
+
+**Context:** User's checkout /Users/jacob/E3SM, master @ 20150836d1 (2026-11-20),
+bp_maint3.2-4576. Surveyed in support of tropical Pacific flux evaluation.
+
+**Code locations:**
+- Flux algorithms: `share/util/shr_flux_mod.F90` (2910 lines)
+  - `shr_flux_atmOcn` (L144) — schemes 0 and 1
+  - `shr_flux_atmOcn_UA` (L704) — scheme 2
+  - `shr_flux_atmOcn_diurnal` (L1305) — diurnal warm layer / cool skin
+  - `cor30a` (L2576) — COARE 3.0 core
+- Caller: `driver-mct/main/seq_flux_mct.F90` (UA called at L1170, L1650)
+- Namelist definitions: `driver-mct/cime_config/namelist_definition_drv.xml`
+  (`ocn_surface_flux_scheme` L893, `flux_diurnal` L880, `atm_gustiness` ~L190)
+- XML: `driver-mct/cime_config/config_component_e3sm.xml` (`ATM_SUPPLIES_GUSTINESS` L228)
+
+**`ocn_surface_flux_scheme`** (group `seq_infodata_inparm`, integer, default 0):
+| Value | Algorithm | Notes |
+|---|---|---|
+| 0 | E3SMv1 / CESM1.2 Large-and-Pond-type | DEFAULT. Accepts atm gustiness (added in quadrature to vmag). |
+| 1 | COARE 3.0 (Fairall et al. 2003) | Added 2019 (Reeves Eyre, Zhang; code from Toniazzo). 2024 wave-coupling extension (E. Thomas, LANL): optional z0wav, ustarwav, charnockSeaState from WW3. **Atm-supplied gustiness NOT implemented** (comment at L634). |
+| 2 | University of Arizona (Zeng et al. 1998) | Fit to TOGA COARE + TAO data (tropical Pacific). Own convective velocity scale w*. Explicit convective gustiness removed 2019-May (Reeves Eyre). |
+
+**Gustiness pathway:**
+- `ATM_SUPPLIES_GUSTINESS`: default FALSE; **TRUE for `_EAM` compsets, FALSE for SCREAM/EAMxx**.
+- EAM: ZM-precip-based gustiness in `clubb_intr.F90` (`vmag_gust` pbuf, `PREC_DP`),
+  controlled by `clubb_use_sgv` (default `.true.` for phys="default" in
+  `namelist_defaults_eam.xml` L2009; `.false.` generic default L874).
+- Exported as `Sa_ugust`; coupler diagnostic `So_u10withgusts`, `u10res` (resolved, no gust).
+- EAM history field: `U10WITHGUSTS`.
+- **Trap:** switching 0 → 1 silently removes gustiness. Large effect on LH in light-wind
+  convective regions (warm pool, ITCZ).
+
+**`flux_diurnal`** (logical, default `.false.`): diurnal warm layer / cool skin in flux calc.
+Most relevant in the western Pacific warm pool.
+
+**Grids/compsets relevant to tropical Pacific work:**
+- No tropical Pacific RRM alias in `cime_config/config_grids.xml` (only `1x1_tropicAtl`).
+- Standard v3 coupled: `ne30pg2_IcoswISC30E3r5`; high-res `ne120pg2_r025_IcoswISC30E3r5`,
+  `ne120pg2_r025_RRSwISC6to18E3r5`.
+- Coupled compsets (`cime_config/allactive/config_compsets.xml`): `WCYCL1850`,
+  `WCYCL1850-CMIP7`, `WCYCL1850-4xCO2`, `WCYCL1850-1pctCO2`, `WCYCL1850NS-OMEGA`,
+  `BGWCYCL*`, `A_WCYCL20TR_AR5emis_superfast`, etc.
+
+**Recommended sensitivity test pattern:** short F-compset or coupled cases varying
+`ocn_surface_flux_scheme` 0/1/2 and `flux_diurnal`; compare `U10WITHGUSTS`, LHFLX, SHFLX
+against TAO/TRITON moorings. Pair WCYCL with matching F compset for AMIP-vs-coupled attribution.

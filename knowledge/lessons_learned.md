@@ -241,3 +241,30 @@ is not stable at eddying resolution.
 branching from a coarse-mesh equilibrium; watch for open-ocean deep convection as the
 diagnostic symptom if branching is unavoidable.
 
+
+---
+
+## [2026-11-27] Flux-Scheme Switches Can Silently Change Physics
+
+**Context:** Reviewing `shr_flux_mod.F90` in /Users/jacob/E3SM for tropical Pacific work.
+
+**Lesson:** `ocn_surface_flux_scheme=1` (COARE 3.0) does not consume the EAM-supplied
+convective gustiness (`Sa_ugust`), while the default scheme 0 does. A scheme comparison is
+therefore confounded by a gustiness on/off change — large in light-wind convective regions.
+
+**Practice to adopt:** When comparing flux schemes, check `U10WITHGUSTS` vs `u10res` and
+state explicitly which schemes include gustiness. Read the scheme code comments before
+assuming feature parity.
+
+---
+
+## [2026-11-27] "Observed" Tropical Pacific Qnet Has a Reference-Dependent Sign
+
+**Context:** Tropical Pacific flux evaluation with OAFlux.
+
+**Lesson:** OAFlux is reported to overestimate Qnet into the tropical Pacific (q_a error),
+while reanalyses underestimate ocean heat gain at tropical buoys (LH error). The same model
+can look biased in opposite directions depending on the reference.
+
+**Practice to adopt:** Anchor on TAO/TRITON moorings; use TropFlux + OAFlux + ERA5 as an
+ensemble; report the spread of the references alongside the model bias.

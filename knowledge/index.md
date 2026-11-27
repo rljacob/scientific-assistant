@@ -61,6 +61,11 @@ HPC machine information (hostnames, batch systems, compilers, E3SM machine confi
 - **Evaluation pitfalls / methodology lessons** → `lessons_learned.md`, four entries
   dated 2026-10-29: net-flux compensating errors; reference-product resolution mismatch;
   never mix E and P across products; eddying configs need their own spin-up.
+- **Tropical Pacific flux agreement + cold tongue / double ITCZ** → `climate_concepts.md`,
+  entry [2026-11-27]. OAFlux Qnet overestimate in tropical Pacific; Liu 2010 heat-budget
+  benchmark (7 W/m²); flux bias as consequence not cause; preferred references.
+- **E3SM flux code options** (`ocn_surface_flux_scheme` 0/1/2, gustiness, `flux_diurnal`,
+  code line numbers, compset/grid aliases) → `compset_usage.md`, entry [2026-11-27].
 - **User's reference datasets and focus** → `user_preferences.md`: WHOI-OAFlux for LH/SH;
   heat/momentum/freshwater coupling; Southern Ocean + RRM configurations.
 
@@ -83,3 +88,5 @@ grep "search term" ~/.config/goose/shared-knowledge/machines.md
 - 2026-08-19: Removed local machines.md; machine knowledge consolidated into ~/.config/goose/shared-knowledge/machines.md (shared with swe-hpc-assistant)
 - 2026-10-29: Added literature synthesis on observation–model agreement for ocean–atmosphere fluxes to climate_concepts.md
 - 2026-10-29: Added Southern Ocean/RRM flux evaluation entry, 4 lessons-learned entries, and populated user research focus (heat/momentum/freshwater coupling, SO + RRM, OAFlux)
+- 2026-11-26: Added YAC 3 coupling-software paper summary (egusphere-2026-5008) to climate_concepts.md
+- 2026-11-27: Added tropical Pacific flux entry, E3SM flux-code options section, 2 lessons, user E3SM checkout path

@@ -402,3 +402,124 @@ Beadling et al. 2019 (J Clim, ACC); Gao et al. 2024 (J Ocean Univ China); Josey 
 Song et al. 2025 (GRL, NIW mixing); Yu 2019 (Ann Rev Mar Sci, budget closure);
 Yu et al. 2017 (J Clim, E-P uncertainty); Gutenstein et al. 2020 (HESS);
 Iwasaki et al. 2013 (RSE); Liu et al. 2022 (Remote Sens); Lindemann et al. 2021 (South Atlantic).
+
+---
+
+## [2026-11-26] Coupling Software: YAC 3 (Hanke et al., egusphere-2026-5008)
+
+**Context:** User asked for an overview of the GMD-discussion preprint "YAC v3.19.0: scalable online
+interpolation and flexible coupling for Earth system models" (Hanke, Dreier, Redler, Piacentini; DKRZ/MPI-M/CERFACS).
+Local copy: /Users/jacob/Documents/egusphere-2026-5008.pdf (the PDF tool's text layer comes back empty; use `pdftotext -layout`).
+
+**Key Information:**
+- YAC is ICON's coupling library. YAC 3 computes all weights online, in parallel ("distributed grid pair",
+  rendezvous/sphere-part decomposition), with no halo needed from the user. Setup takes a few seconds at grids up to about 335M cells
+  (1.25 km) on 512 to 32k processes on Levante.
+- Interpolation additions: Nearest-Corner-Cells (a mask-aware fallback), Distance-NN, Creep Fill, User Callback, Zero,
+  barycentric AVG, and improved 2nd-order conservative remapping (now matches XIOS).
+- **Dynamic fractional masking** (follows OASIS3-MCT_6.0): a time-varying fraction f (e.g., sea-ice/open-ocean
+  fraction) is sent with each put and the result is renormalized, so weights never need recomputing. Accumulation over time handles
+  F*f and f separately. Relevant to air-sea flux coupling under varying sea-ice cover.
+- **Raw data exchange**: the target gets the raw source values plus the weights and does the remapping itself. This is
+  YAC's lightweight stand-in for an exchange grid/supermesh (as used by GFDL FMS or the ESMF xgrid) for flux coupling. It
+  also supports stochastic coupling.
+- Source-point mapping for runoff now has a spread distance, a max matching distance, and region-dependent
+  spread (e.g., a larger spread around Antarctica to stand in for iceberg freshwater). Relevant to SO freshwater forcing.
+- Workflow: Python bindings, YAML config, a weight-visualisation tool, and a Core/MCI split. Core is now used by
+  OASIS3-MCT 6.0 and UXarray.
+- Proposes a generic MPI_COMM_WORLD "handshake" convention for splitting communicators (string-tagged).
+- Used in ICON-Sapphire at 1.25 km (part of the 2025 Gordon Bell climate prize) and in ICON-XPP for CMIP.
+
+**E3SM comparison:** E3SM uses MCT (driver-mct) or MOAB (driver-moab, which computes weights online via TempestRemap).
+Dynamic fractional masking corresponds roughly to E3SM's ifrac/ofrac weighting in the coupler merges. Raw data exchange
+corresponds roughly to the MOAB/TempestRemap intersection-based approach.
+
+**Related Concepts:** Observation-model flux agreement (entries above); sea ice and meltwater freshwater forcing.
+
+### [2026-11-26] Follow-up: YAC fractional masking vs E3SM driver-mct / driver-moab
+- Both E3SM drivers use the same algorithm in `seq_map_mod.F90` (MCT: `seq_map_avNormArr`; MOAB: `seq_map_map` with
+  the iMOAB tag `norm8wt`). Append a field `norm8wt` = 1, multiply every field by the source fraction (`avwtsfld_s`:
+  ifrac/ofrac/lfrin), map, then divide by the mapped `norm8wt`. Result: Ft = (F⊙f)·w / (f·w), and 0 where f·w = 0.
+- YAC: Ft = (F⊙f)·w / (f·w) · Σw, with a user fallback value. The two match when the weights sum to 1.
+  They differ for partial target coverage (YAC keeps the row-sum scaling) and for empty targets (0 vs Ff).
+- E3SM puts the target fraction (f·w) back in during the merge (`prep_atm_mrg`: ifrac_a*i2x + ofrac_a*xao + lfrac*l2x),
+  so the combined map plus merge is conservative. The fractions themselves are mapped with `norm=.false.` in
+  `seq_frac_set`. YAC leaves the merge to the user.
+- Time averaging: E3SM accumulates the merged x2o (already fraction-weighted) on the ocean grid (`prep_ocn_accum`). YAC
+  accumulates F·f and f separately on the source side before remapping. E3SM also keeps ifrad/ofrad (fractions at the last
+  radiation time) for the swnet merge. YAC has no equivalent.
+- MOAB-specific: the weights come from TempestRemap online, the source tags are restored after the pre-multiply, and the nonlinear
+  (CAAS) path maps norm8wt with the low-order map only.
+- **Verified against the source (2026-11-26).** YAC v3.21.0 is at /Users/jacob/yac; MOAB develop (v5.7.0) is at /Users/jacob/moab.
+  - YAC kernel: `src/core/interpolation/interpolation_utils.h` `COMPUTE_FIELD_STENCIL_FRAC_WGT`, which computes
+    Ft = Σ(F f w)/Σ(f w) · Σw, using the fallback when |Σ f w| ≤ 1e-12 (`FRAC_MASK_TOL`).
+  - YAC put (`src/mci/yac.c` AGGREGATE_FRAC, ~l.4005): YAC itself multiplies F by f, and accumulates F·f and f
+    separately over the source timesteps. For TIME_AVERAGE it divides both by n.
+  - The user enables it with `yac_cenable_field_frac_mask(..., fallback)` and passes the raw F plus f on each put.
+  - Conservative normalisation (`interp_method_conserv.c` ~l.204): fracarea gives Σw = 1, destarea gives Σw = coverage.
+    E3SM's ÷(f·w) cancels Σw, so E3SM's result does not depend on the normalisation. YAC's result does, through the ×Σw factor.
+  - MOAB (`src/Remapping/TempestOnlineMap.cpp` ~l.3000): the CAAS path maps norm8wt with the low-order map and scales
+    the bounds by the mapped norm8wt, deliberately copying MCT's `seq_nlmap`. The ÷norm8wt itself is done in the E3SM Fortran,
+    not in MOAB.
+
+---
+
+## [2026-11-27] Tropical Pacific Ocean–Atmosphere Fluxes: Observation–Model Agreement
+
+**Context:** User shifted focus to tropical Pacific fluxes (previously Southern Ocean / RRM).
+Literature survey + E3SM code survey (see compset_usage.md [2026-11-27] for code details).
+
+### OAFlux in the tropical Pacific — specific caveat
+- **Li & Xie 2015 (J Clim):** CMIP5 intermodel heat budgets are consistent with ocean and
+  atmosphere observations but "at odds with" OAFlux. **"Alarming overestimation of OAFlux
+  net surface heat flux (Qnet) into the tropical Pacific, mainly ascribed to observational
+  uncertainty in air specific humidity."** Same q_a pathway as reanalysis E overestimate in
+  the tropics (Iwasaki et al. 2013).
+- ORA-IP (Valdivieso 2017): reanalyses show up to 1/3 too *little* ocean heat gain at tropical
+  buoys (10S–15N), from latent heat. => sign of "bias" depends on reference. Treat OAFlux
+  tropical Pacific Qnet as an UPPER BOUND.
+- **Preferred references:** TAO/TRITON moorings (anchor); TropFlux (tropics-specific,
+  gustiness-corrected, bias-corrected ERA-I + ISCCP SW, COARE 3.0; Kumar et al. 2012);
+  OAFlux as ensemble member. SW from CERES/ISCCP, never reanalysis.
+
+### Double-ITCZ region benchmark (Liu et al. 2010)
+- 5–10°S, 170°E–150°W: seven flux products bifurcate into ~30 vs ~10 W/m² net downward;
+  TAO + ARM Manus/Nauru + TOGA COARE show the **smaller** is correct.
+- Observed mixed-layer balance: **Qnet ≈ 7 W/m² = 210 SW − 53 LW − 141 LH − 8 SH**,
+  balanced mainly by ~5 W/m² zonal advective cooling.
+
+### Surface flux bias is CONSEQUENCE, not cause (recurring theme)
+- Li & Xie 2014: cold tongue bias **absent in AMIP, present in coupled** → arises via Bjerknes
+  feedback. Double ITCZ traces to **SH-midlatitude SW cloud errors** in the atmosphere model.
+- Si et al. 2023 (CAS-ESM2): "model biases in surface heat flux are a consequence, not the
+  cause, of the SST bias. Ocean currents are implicated."
+- Wu et al. 2026 (GFDL SPEAR): cold tongue from (a) excessive convective rainfall → trades →
+  upwelling, (b) insufficient near-surface vertical mixing, (c) insufficient TIW stirring
+  (Aug–Nov, La Niña). **Compensating biases among upper-ocean heat transports and air–sea
+  heat fluxes.**
+- Ray et al. 2018 (GFDL-FLOR): realistic surface heat uptake maintained via two compensating
+  ocean biases; flux adjustment made things worse by eroding stratification.
+- Song et al. 2025 (CESM2.2): convective closure change reduced double ITCZ; surface heat flux
+  role limited because SW changes cancelled by LW + LH changes.
+- Tong et al. 2024 (CAS-ESM2): western Pacific SST bias → q_sat → LH → vertical velocity →
+  precip chain as double-ITCZ source.
+- Bayr et al. 2024: cold tongue bias suppresses strong EP El Niños → degrades ENSO asymmetry.
+- Zuidema et al. 2016 (CLIVAR synthesis): identify specific parameterizations per model;
+  restrict intercomparisons to specific processes; more buoy flux components in cloudy regions.
+
+### E3SM-specific implications
+- Decompose SW/LW/LH/SH **and** mixed-layer heat budget (advection, TIW, mixing) in the cold
+  tongue; flux agreement alone cannot distinguish real agreement from compensated dynamics bias.
+- Pair WCYCL with matching F compset (Li & Xie method) to separate atmosphere-origin from
+  coupled-feedback errors.
+- Gustiness is first-order in warm pool / ITCZ LH; `ocn_surface_flux_scheme=1` (COARE) drops
+  it in E3SM. Scheme 2 (UA) is the one fit to TAO data.
+- `flux_diurnal` default off; warm pool is where it matters most.
+
+**Related:** [2026-10-29] general flux agreement entry; [2026-10-29] SO/RRM entry
+(compensating-error trap generalizes); compset_usage.md [2026-11-27].
+
+**Key references:** Li & Xie 2015 (J Clim, OAFlux overestimate); Li & Xie 2014 (J Clim, 574 cit);
+Liu et al. 2010 (J Clim, heat budget benchmark); Wu et al. 2026 (JAMES, SPEAR);
+Si et al. 2023 (JGR-A); Ray et al. 2018 (J Clim, FLOR); Song et al. 2025 (JAMES, CESM2.2);
+Zuidema et al. 2016 (BAMS); Bayr et al. 2024 (J Clim); Tong et al. 2024 (Sci China Earth Sci).
