@@ -173,3 +173,20 @@ Do NOT add:
 
 ## [2026-11-29] Diagnostics links
 - User wants diagnostics referenced by web URL: /lcrc/group/e3sm/public_html/diagnostic_output/<p> -> https://web.lcrc.anl.gov/public/e3sm/diagnostic_output/<p>. Give both in catalogs.
+
+## [2026-11-29] Long-running processes on HPC
+
+**Context:** Setting up the uxarray-mcp Globus Compute endpoint on Chrysalis.
+**Key Information:**
+- Use herdr / `hc` (herdr-core) to host long-lived processes (daemons, endpoints), not `screen` or `tmux`.
+- Prefers Globus-based tooling (Globus Compute MCP / uxarray-mcp endpoints) for remote data access over copying data.
+**Related Concepts:** shared-knowledge/machines.md -> Chrysalis uxarray-mcp endpoint
+
+## [2026-11-29] uxarray MCP extension scope
+- Keep the uxarray MCP extension only in the scientific-assistant recipe. On the laptop, the global goose `uxarray` extension is kept but `enabled: false`, so plain goose sessions don't start it.
+
+## [2026-11-29] Where to put images made from Chrysalis data
+- Plots of Chrysalis/LCRC data (e.g. uxarray MCP `plot` with `/lcrc/` paths) should be published to `/lcrc/group/e3sm/public_html/jacob/` so they can be viewed at https://web.lcrc.anl.gov/public/e3sm/jacob/<file>.
+- How: after `uxarray__plot`, run `uxarray-publish <image_path> --name <descriptive_name>.png` (laptop script `~/.local/bin/uxarray-publish`; writes through the Globus Compute endpoint, mode 0644, prints the URL). Then give the user the web URL.
+- Use descriptive names: `<grid>_<variable/kind>_<region>_<YYYYMMDD>.png`.
+- Images should exist ONLY on public_html, with no copies on the laptop. `uxarray-publish` deletes the local artifact after a size-verified upload (don't pass --keep-local). Upstream feature request: UXARRAY/uxarray-mcp-server#209.

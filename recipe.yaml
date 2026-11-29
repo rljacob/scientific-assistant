@@ -208,5 +208,6 @@ extensions:
     name: uxarray
     description: MCP for UXarray - analysis and visualization of unstructured grid data
     cmd: uxarray-mcp
-    args: []
+    args:
+      - serve
     timeout: 300

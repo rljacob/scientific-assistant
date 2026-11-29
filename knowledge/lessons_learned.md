@@ -280,3 +280,17 @@ ensemble; report the spread of the references alongside the model bias.
 - Meshes: `/lcrc/group/e3sm/public_html/inputdata/share/meshes/` (LCRC) or https://web.lcrc.anl.gov/public/e3sm/inputdata/share/meshes/
 - EAM: `homme/ne<N>pg2_scrip_*.nc` or `ne<N>pg2_*.g`; MPAS: `mpas/ocean|sea-ice/<mesh>.<date>.nc`
 **Related Concepts:** shared-knowledge/machines.md (Chrysalis section)
+
+## [2026-11-29] uxarray-mcp remote endpoint setup
+
+**Context:** Chrysalis Globus Compute endpoint for uxarray-mcp.
+**Key Information:**
+- Chrysalis needs Duo MFA, so agents can't ssh on their own. Reuse the user's open Warp session ControlPath socket (`~/.ssh/<id>`), which you can find with `ps`.
+- uxarray-mcp's `endpoint.sh configure` writes a config layout that globus-compute-endpoint 4.22 rejects (`engine` in config.yaml). Put the engine block in `user_config_template.yaml.j2` instead.
+- Validate on the login node (LocalProvider) first, then switch to SlurmProvider (debug partition). A cold Slurm round trip took about 34 s.
+**Follow-up:** Consider reporting the endpoint.sh/4.22 incompatibility upstream (UXARRAY/uxarray-mcp-server).
+- [2026-11-29] Filed upstream as https://github.com/UXARRAY/uxarray-mcp-server/issues/207 (posted via `gh` as rljacob, prefaced with a goose-authorship note, which the user wants on agent-written GitHub posts).
+- [2026-11-29] uxarray-mcp >= 2026.11 needs the `serve` subcommand. The scientific-assistant recipe's `uxarray` extension had `args: []` and failed at goose startup ("the following arguments are required: command"). Fixed to `args: [serve]` in recipe.yaml and the parent-dir copy `scientific-assistant.yaml`. The global config.yaml also has a `uxarray` extension (absolute path + serve).
+- [2026-11-29] Goose saves the recipe and its extension list in each session (`~/.local/share/goose/sessions/sessions.db`, `sessions.recipe_json` and `sessions.extension_data`). Editing recipe.yaml does NOT fix sessions that already exist; resuming them still uses the old extension config. Either start a new recipe session or patch those JSON columns (back up the DB with `sqlite3 .backup` first). Patched sessions 20261129_1 and _2 to add `args: [serve]`.
+- [2026-11-29] End-to-end check of uxarray MCP through Chrysalis passed: endpoint status (worker chr-0493, Slurm job 1336579, cold round trip 49 s), inspect_dataset, compute area, and a regional mesh plot on ne30pg2 SCRIP. All returned venue `hpc:chrysalis`. Reference values for ne30pg2: 21600 faces, 21727 nodes, 43208 edges; total area 5.1006e14 m^2 (R=6371 km), face area 1.99e10 to 2.78e10 m^2.
+- [2026-11-29] uxarray-mcp 2026.11.1 has no option for where remote plots are saved: the worker returns PNG bytes and the laptop server writes them to `~/.uxarray_mcp_server/artifacts/`. To publish, use `uxarray-publish` (Globus Compute Executor → write into public_html). `/lcrc/group/e3sm/public_html/jacob` is mode 2775 and writable by jacob from compute nodes; web server returned 200 image/png immediately.
