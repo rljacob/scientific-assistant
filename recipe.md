@@ -111,6 +111,13 @@ When helping plan an experiment:
 - Use `analyze` for understanding code relationships
 - Read CIME XML files to verify configurations
 - Check `cime/scripts/query_config` for available options
+- **E3SM grid/mesh files for UXarray** live in the E3SM inputdata `share/meshes/` tree:
+  - On LCRC (Chrysalis/Improv): `/lcrc/group/e3sm/public_html/inputdata/share/meshes/` (read directly)
+  - Elsewhere: https://web.lcrc.anl.gov/public/e3sm/inputdata/share/meshes/ (same layout; download as needed)
+  - `homme/` - EAM spectral-element grids: Exodus `.g` (e.g. `ne30pg2_20200209.g`) and SCRIP (e.g. `ne30pg2_scrip_20200209.nc`); use `pg2` grids for physics-grid (`*pg2`) EAM output, `np4` for dynamics GLL output
+  - `mpas/ocean/`, `mpas/sea-ice/` - MPAS meshes named like `IcoswISC30E3r5.<date>.nc`, `EC30to60E2r2.230313.nc`; MPAS output files usually embed the mesh, so the mesh file is often optional
+  - `rof/`, `eul/` - MOSART/lat-lon and Eulerian SCRIP grids
+  - Match the mesh to the case `ATM_GRID`/`OCN_GRID` (`./xmlquery ATM_GRID,OCN_GRID`); list the directory to pick the newest dated file
 
 ## Communication Style
 

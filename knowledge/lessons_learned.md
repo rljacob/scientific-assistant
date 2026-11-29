@@ -268,3 +268,15 @@ can look biased in opposite directions depending on the reference.
 
 **Practice to adopt:** Anchor on TAO/TRITON moorings; use TropFlux + OAFlux + ERA5 as an
 ensemble; report the spread of the references alongside the model bias.
+
+## [2026-11-29] Sizing petabyte GPFS trees
+- Use the existing ncdu 2 binary index (/lcrc/group/e3sm2/ncdu<Date>) instead of du: `~/bin/ncdu -f <idx> -o out.json` (~20 s), then aggregate in Python.
+- Watch for symlinked archive/ dirs (duplicates showing 0 TB).
+
+## [2026-11-29] UXarray grid files location
+
+**Context:** Added the uxarray MCP extension to the recipe; user gave the mesh file locations.
+**Key Information:**
+- Meshes: `/lcrc/group/e3sm/public_html/inputdata/share/meshes/` (LCRC) or https://web.lcrc.anl.gov/public/e3sm/inputdata/share/meshes/
+- EAM: `homme/ne<N>pg2_scrip_*.nc` or `ne<N>pg2_*.g`; MPAS: `mpas/ocean|sea-ice/<mesh>.<date>.nc`
+**Related Concepts:** shared-knowledge/machines.md (Chrysalis section)

@@ -170,3 +170,6 @@ Do NOT add:
 - Works from the **latest E3SM master** at `/Users/jacob/E3SM`.
 - Continues to use WHOI-OAFlux as LH/SH reference — now with a documented tropical Pacific
   Qnet overestimate caveat (see climate_concepts.md [2026-11-27]).
+
+## [2026-11-29] Diagnostics links
+- User wants diagnostics referenced by web URL: /lcrc/group/e3sm/public_html/diagnostic_output/<p> -> https://web.lcrc.anl.gov/public/e3sm/diagnostic_output/<p>. Give both in catalogs.

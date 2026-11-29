@@ -143,6 +143,7 @@ Edit the recipe file to customize:
 
 - Access to E3SM codebase
 - Goose developer extension (for shell, file operations)
+- UXarray MCP extension (`uxarray-mcp` on PATH) for native unstructured-grid analysis
 - Supported E3SM computing machine (for experiment execution)
 
 ## Tips
