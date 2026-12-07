@@ -190,3 +190,7 @@ Do NOT add:
 - How: after `uxarray__plot`, run `uxarray-publish <image_path> --name <descriptive_name>.png` (laptop script `~/.local/bin/uxarray-publish`; writes through the Globus Compute endpoint, mode 0644, prints the URL). Then give the user the web URL.
 - Use descriptive names: `<grid>_<variable/kind>_<region>_<YYYYMMDD>.png`.
 - Images should exist ONLY on public_html, with no copies on the laptop. `uxarray-publish` deletes the local artifact after a size-verified upload (don't pass --keep-local). Upstream feature request: UXARRAY/uxarray-mcp-server#209.
+
+## [2026-11-29] Session summaries as web pages
+- User asked for a session summary as an HTML page in /lcrc/group/e3sm/public_html/jacob/ that embeds the figures already there (relative src paths). Pattern: self-contained HTML + inline CSS, figure captions, key tables, causal synthesis, caveats, provenance; verify HTTP 200 for page + every image.
+

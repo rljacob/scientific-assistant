@@ -294,3 +294,23 @@ ensemble; report the spread of the references alongside the model bias.
 - [2026-11-29] Goose saves the recipe and its extension list in each session (`~/.local/share/goose/sessions/sessions.db`, `sessions.recipe_json` and `sessions.extension_data`). Editing recipe.yaml does NOT fix sessions that already exist; resuming them still uses the old extension config. Either start a new recipe session or patch those JSON columns (back up the DB with `sqlite3 .backup` first). Patched sessions 20261129_1 and _2 to add `args: [serve]`.
 - [2026-11-29] End-to-end check of uxarray MCP through Chrysalis passed: endpoint status (worker chr-0493, Slurm job 1336579, cold round trip 49 s), inspect_dataset, compute area, and a regional mesh plot on ne30pg2 SCRIP. All returned venue `hpc:chrysalis`. Reference values for ne30pg2: 21600 faces, 21727 nodes, 43208 edges; total area 5.1006e14 m^2 (R=6371 km), face area 1.99e10 to 2.78e10 m^2.
 - [2026-11-29] uxarray-mcp 2026.11.1 has no option for where remote plots are saved: the worker returns PNG bytes and the laptop server writes them to `~/.uxarray_mcp_server/artifacts/`. To publish, use `uxarray-publish` (Globus Compute Executor → write into public_html). `/lcrc/group/e3sm/public_html/jacob` is mode 2775 and writable by jacob from compute nodes; web server returned 200 image/png immediately.
+
+## [2026-11-29] Image-placement rule applies to ALL Chrysalis-made graphics, not just uxarray plots
+- I made matplotlib figures with my own script over SSH and copied them to the laptop. That broke the rule in user_preferences.md: images made from Chrysalis data go ONLY to /lcrc/group/e3sm/public_html/jacob/ (web URL), with descriptive names and no laptop copies. The user had to remind me.
+- Fix pattern: in scripts that run on Chrysalis, save figures directly into public_html (chmod 0644) and print the URL; do not scp PNGs back. uxarray-publish is for artifacts the uxarray MCP writes on the laptop.
+- Check user_preferences.md for output rules BEFORE generating graphics.
+
+
+## [2026-11-29] Obs-file coordinate gotchas on Chrysalis (E3SM diagnostics obs)
+- Ocean/WOA23: depth is NEGATIVE (0 … −5500) and lon is −180..180. Flip the sign before sel(depth=slice(0, N)), otherwise you get an empty array and a cryptic scipy reshape error.
+- Ocean/MLD (Holte): dims (iLAT, iLON, iMONTH), lon −180..180.
+- Atm/HadISST_CL: coords latitude/longitude, sst in °C, lon −180..180.
+- MPAS-O raw monthly files are uncompressed/unchunked, so a cell-subset read of 30 levels takes under 1 s. A 30-yr × 3-member climatology took ~2.5 min on one debug node.
+- Don't hard-code literature reference numbers from memory into scripts without flagging them as unverified.
+
+## [2026-11-29] Verify that a parameterization "flag" is actually wired in before recommending it
+- MPAS-O config_use_cvmix_tidal_mixing exists and initializes CVMix Simmons, but the vertical-mixing loop never computes or adds tidal coefficients (placeholder comment only). Recommending "turn on tidal mixing" as a namelist test would have been a silent no-op. Grep for the coefficient call (cvmix_coeffs_*) before proposing a flag test.
+
+## [2026-11-29] Check that a paper's configuration matches before drawing conclusions from it  [2026-11-30: the user later retracted the 'high-res' claim; the spin-up was LR. Lesson still holds: verify mesh/case from files, which settled it.]
+- I treated Zhang et al. 2026 (v3 spin-up) as relevant to v3 LR and read its OHC figure as evidence for where our bias came from. The user pointed out that the paper is about the spin-up strategy for high-resolution v3. Before using a paper's figures as evidence, confirm resolution, mesh and case names from its scripts or text (the Zenodo notebooks listed case names but I didn't check the paper's scope).
+

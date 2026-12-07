@@ -180,3 +180,20 @@ Most relevant in the western Pacific warm pool.
 **Recommended sensitivity test pattern:** short F-compset or coupled cases varying
 `ocn_surface_flux_scheme` 0/1/2 and `flux_diurnal`; compare `U10WITHGUSTS`, LHFLX, SHFLX
 against TAO/TRITON moorings. Pair WCYCL with matching F compset for AMIP-vs-coupled attribution.
+
+## [2026-11-29] MPAS-Ocean vertical/eddy mixing settings in v3 LR (IcoswISC30E3r5)
+
+**Source:** /Users/jacob/E3SMmaint3.0 (maint-3.0 @ 041e001fb7, v3.0.2-103) + production CaseDocs/mpaso_in of
+v3.LR.historical_0101 (code snapshot .../v3.LR.historical_0051/code/20240305; empty user_nl_mpaso; no SourceMods).
+maint-3.0 bld defaults == production mpaso_in for all mixing keys; master identical too (except datm-forced GM κ=600, n/a coupled).
+Note: bld/namelist_files/namelist_defaults_mpaso.xml OVERRIDES Registry.xml defaults (e.g., background diffusion Registry 1e-5 → bld 0.0;
+GM/Redi Registry 600 → bld 900/400). Always check bld file + CaseDocs, not Registry.
+**Values:**
+- config_cvmix_background_diffusion = 0.0 (set by M. Petersen 2017-10-16, commit 7bfabec6e9 "Change bkd vert diff from 1e-5 to zero"); background_viscosity = 1e-4; scheme 'constant' (Bryan-Lewis available, off).
+- Tidal mixing: config_use_cvmix_tidal_mixing=.false.; AND in mpas_ocn_vmix_cvmix.F the loop has only a placeholder "! put tidal mixing here"; cvmix_init_tidal('Simmons') is called if enabled but no cvmix_coeffs_tidal call exists → turning the flag on does nothing (maint-3.0 and master).
+- Double diffusion off (placeholder too). Convection on (κ=1.0 m²/s when N²<0).
+- KPP: Ri_crit 0.25, enhanced diff on, Langmuir NONE (MPASO_WAVE=false), BLD smoothing on; shear KPP (LMD94) Ri0=0.7, ν0=5e-3, exp 3, Prandtl 1.
+- GM: closure 'constant' for IcoswISC30E3r5 (global default EdenGreatbatch), κ=900; Redi constant κ=400, surface & slope taper, max slope 0.01; horizontal 'ramp' 20–30 km on dcEdge → effective taper ~0.95–0.97 in tropics (dcEdge median 30.5 km, 62% edges full).
+- Submesoscale (Fox-Kemper MLE) on, Ce=0.08, Lf_min 1 km, τ 2 d.
+- SW: Jerlov type 3 (= IB: rfac 0.67, d1 1.0 m, d2 17 m). dt 30 min, split_explicit_ab2. Top layers 10 m. EOS 'jm'.
+**G-compsets for ocean-ice tests (maint-3.0):** see config_compsets.xml in components/mpas-ocean/cime_config.

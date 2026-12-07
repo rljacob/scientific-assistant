@@ -523,3 +523,7 @@ Literature survey + E3SM code survey (see compset_usage.md [2026-11-27] for code
 Liu et al. 2010 (J Clim, heat budget benchmark); Wu et al. 2026 (JAMES, SPEAR);
 Si et al. 2023 (JGR-A); Ray et al. 2018 (J Clim, FLOR); Song et al. 2025 (JAMES, CESM2.2);
 Zuidema et al. 2016 (BAMS); Bayr et al. 2024 (J Clim); Tong et al. 2024 (Sci China Earth Sci).
+
+### [2026-11-29] Addendum: E3SMv3 LR fits the "flux bias is consequence" picture
+- In v3.LR.historical_0101, the coupling-induced Qnet change (hist−amip) is anti-correlated with the SST bias (r = −0.68), and LH is positively correlated (r = +0.75). Cold-tongue SST errors are damped by surface fluxes, not driven by them. See e3sm_experiments.md [2026-11-29] SST entry.
+
